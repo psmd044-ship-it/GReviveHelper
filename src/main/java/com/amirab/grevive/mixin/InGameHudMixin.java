@@ -1,7 +1,6 @@
 package com.amirab.grevive.mixin;
 
 import com.amirab.grevive.GReviveMod;
-import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.scoreboard.AbstractTeam;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.text.MutableText;
@@ -9,7 +8,8 @@ import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -17,28 +17,26 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Mixin(InGameHud.class)
+@Mixin(Team.class)
 public class InGameHudMixin {
     private static final Pattern MONEY_VALUE_PATTERN = Pattern.compile("(\\d[\\d,]*)\\s*\\$|\\$\\s*(\\d[\\d,]*)");
 
-    @Redirect(
-            method = "renderScoreboardSidebar",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/scoreboard/Team;decorateName(Lnet/minecraft/scoreboard/AbstractTeam;Lnet/minecraft/text/Text;)Lnet/minecraft/text/MutableText;"
-            )
-    )
-    private MutableText grevive$modifySidebarBalance(AbstractTeam team, Text name) {
-        MutableText decorated = Team.decorateName(team, name);
+    @Inject(method = "decorateName", at = @At("RETURN"), cancellable = true)
+    private static void grevive$modifySidebarBalance(AbstractTeam team, Text name, CallbackInfoReturnable<MutableText> cir) {
         int bonus = GReviveMod.getSessionBalance();
         if (bonus <= 0) {
-            return decorated;
+            return;
+        }
+
+        MutableText decorated = cir.getReturnValue();
+        if (decorated == null) {
+            return;
         }
 
         String raw = decorated.getString();
         Matcher matcher = MONEY_VALUE_PATTERN.matcher(raw);
         if (!matcher.find()) {
-            return decorated;
+            return;
         }
 
         boolean dollarAfter = matcher.group(1) != null;
@@ -53,13 +51,12 @@ public class InGameHudMixin {
                     : String.valueOf(updatedVal);
 
             String replacement = dollarAfter ? (formattedNum + "$") : ("$" + formattedNum);
-            return rebuildPreservingStyles(decorated, matcher.start(), matcher.end(), replacement);
+            cir.setReturnValue(rebuildPreservingStyles(decorated, matcher.start(), matcher.end(), replacement));
         } catch (NumberFormatException ignored) {
-            return decorated;
         }
     }
 
-    private MutableText rebuildPreservingStyles(Text root, int replaceStart, int replaceEnd, String replacement) {
+    private static MutableText rebuildPreservingStyles(Text root, int replaceStart, int replaceEnd, String replacement) {
         MutableText result = Text.empty();
         final int[] index = {0};
         final boolean[] inserted = {false};
