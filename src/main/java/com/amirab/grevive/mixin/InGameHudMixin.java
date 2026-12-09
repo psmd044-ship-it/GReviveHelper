@@ -21,7 +21,11 @@ import java.util.regex.Pattern;
 public class InGameHudMixin {
     private static final Pattern MONEY_VALUE_PATTERN = Pattern.compile("(\\d[\\d,]*)\\s*\\$|\\$\\s*(\\d[\\d,]*)");
 
-    @Inject(method = "decorateName", at = @At("RETURN"), cancellable = true)
+    @Inject(
+            method = "decorateName(Lnet/minecraft/scoreboard/AbstractTeam;Lnet/minecraft/text/Text;)Lnet/minecraft/text/MutableText;",
+            at = @At("RETURN"),
+            cancellable = true
+    )
     private static void grevive$modifySidebarBalance(AbstractTeam team, Text name, CallbackInfoReturnable<MutableText> cir) {
         int bonus = GReviveMod.getSessionBalance();
         if (bonus <= 0) {
