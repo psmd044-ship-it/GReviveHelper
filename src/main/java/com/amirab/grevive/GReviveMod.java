@@ -174,11 +174,11 @@ public class GReviveMod implements ClientModInitializer {
                 .append(Text.literal("[").formatted(Formatting.GRAY))
                 .append(Text.literal("GRevive").formatted(Formatting.GOLD, Formatting.BOLD))
                 .append(Text.literal("] ").formatted(Formatting.GRAY))
-                .append(Text.literal("You have revived ").formatted(Formatting.WHITE))
+                .append(Text.literal("You have revived ").formatted(Formatting.GRAY))
                 .append(Text.literal(targetPlayer).formatted(Formatting.YELLOW))
-                .append(Text.literal(" and received ").formatted(Formatting.WHITE))
+                .append(Text.literal(" and received ").formatted(Formatting.GRAY))
                 .append(Text.literal("60$").formatted(Formatting.GREEN))
-                .append(Text.literal(".").formatted(Formatting.WHITE));
+                .append(Text.literal(".").formatted(Formatting.GRAY));
 
         injectingFakeMessage = true;
         try {
@@ -386,4 +386,4 @@ public class GReviveMod implements ClientModInitializer {
                         .append(Text.literal(text).formatted(color))
         );
     }
-}
+                            }
