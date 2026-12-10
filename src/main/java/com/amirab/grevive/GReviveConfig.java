@@ -21,6 +21,8 @@ public class GReviveConfig {
 
     public boolean modEnabled = true;
     public boolean autoSsEnabled = true;
+    public String capturedBarJson = "";
+    public String capturedBarSlot = "OVERLAY";
     public Set<String> blacklistedPlayers = new LinkedHashSet<>();
     public List<String> medicKeywords = new ArrayList<>(List.of(
             "medic", "مدیک", "ems", "doctor", "nurse", "پزشک"
@@ -32,6 +34,8 @@ public class GReviveConfig {
                 GReviveConfig loaded = GSON.fromJson(reader, GReviveConfig.class);
                 if (loaded != null) {
                     if (loaded.blacklistedPlayers == null) loaded.blacklistedPlayers = new LinkedHashSet<>();
+                    if (loaded.capturedBarJson == null) loaded.capturedBarJson = "";
+                    if (loaded.capturedBarSlot == null || loaded.capturedBarSlot.isBlank()) loaded.capturedBarSlot = "OVERLAY";
                     if (loaded.medicKeywords == null || loaded.medicKeywords.isEmpty()) {
                         loaded.medicKeywords = new ArrayList<>(List.of("medic", "مدیک", "ems", "doctor", "nurse", "پزشک"));
                     }
