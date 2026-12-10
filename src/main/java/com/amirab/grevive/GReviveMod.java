@@ -44,11 +44,19 @@ public class GReviveMod implements ClientModInitializer {
     private static String lastRevivedPlayer = "";
     private static boolean injectingFakeMessage = false;
 
+    private static int pendingFakeTriggerTicks = 0;
+    private static int realReviveCooldownTicks = 0;
+
     private static long lastRealCaptureTime = 0L;
     private static String lastRealCaptureMsg = "";
 
     public static int getSessionBalance() {
         return sessionBalance;
+    }
+
+    public static void onRealReviveBarDetected() {
+        pendingFakeTriggerTicks = 0;
+        realReviveCooldownTicks = 60;
     }
 
     @Override
@@ -65,10 +73,24 @@ public class GReviveMod implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> registerCommands(dispatcher));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            GReviveHudRenderer.tick();
-            while (reviveKey.wasPressed()) {
-                if (client.player != null && client.currentScreen == null && config.modEnabled) {
+            GReviveHudRenderer.tick(client);
+
+            if (realReviveCooldownTicks > 0) {
+                realReviveCooldownTicks--;
+            }
+
+            if (pendingFakeTriggerTicks > 0) {
+                pendingFakeTriggerTicks--;
+                if (pendingFakeTriggerTicks == 0 && client.player != null && client.currentScreen == null && config.modEnabled && realReviveCooldownTicks == 0) {
                     triggerFakeRevive(client);
+                }
+            }
+
+            while (reviveKey.wasPressed()) {
+                if (client.player != null && client.currentScreen == null && config.modEnabled && realReviveCooldownTicks == 0 && pendingFakeTriggerTicks == 0) {
+                    // Wait 8 ticks (~400ms) so if the user is reviving a real player on the server,
+                    // the server's progress bar cancels the fake revive automatically.
+                    pendingFakeTriggerTicks = 8;
                 }
             }
         });
@@ -95,12 +117,26 @@ public class GReviveMod implements ClientModInitializer {
 
         Matcher matcher = REAL_REVIVE_PATTERN.matcher(stripped);
         if (matcher.matches()) {
+            pendingFakeTriggerTicks = 0;
+            realReviveCooldownTicks = 60;
+
             long now = System.currentTimeMillis();
             if (stripped.equals(lastRealCaptureMsg) && (now - lastRealCaptureTime) < 1000L) {
                 return;
             }
             lastRealCaptureTime = now;
             lastRealCaptureMsg = stripped;
+
+            MinecraftClient client = MinecraftClient.getInstance();
+            boolean wasEmpty = config.capturedBarJson == null || config.capturedBarJson.isBlank();
+            boolean captured = GReviveHudRenderer.captureLatestBarIntoConfig(client, config);
+            if (captured && wasEmpty && client.player != null) {
+                client.player.sendMessage(
+                        Text.literal("[GRevive] ").formatted(Formatting.GOLD, Formatting.BOLD)
+                                .append(Text.literal("نوار اصلی سرور ضبط شد! از این به بعد حالت فیک دقیقاً عین سرور خواهد بود.").formatted(Formatting.GREEN)),
+                        false
+                );
+            }
 
             int reward = 60;
             try {
@@ -151,7 +187,7 @@ public class GReviveMod implements ClientModInitializer {
             injectingFakeMessage = false;
         }
 
-        GReviveHudRenderer.showBarAndMaybeScreenshot(config.autoSsEnabled);
+        GReviveHudRenderer.showBarAndMaybeScreenshot(client, config, config.autoSsEnabled);
     }
 
     private String pickRandomEligiblePlayer(MinecraftClient client) {
@@ -246,6 +282,12 @@ public class GReviveMod implements ClientModInitializer {
                     sendFeedback(ctx.getSource(), "بالانس اضافه‌شده و تعداد ریوایوها ریست شد (0$).", Formatting.AQUA);
                     return 1;
                 }))
+                .then(ClientCommandManager.literal("recapture").executes(ctx -> {
+                    config.capturedBarJson = "";
+                    config.save();
+                    sendFeedback(ctx.getSource(), "حافظه نوار قبلی پاک شد. با اولین ریوایو واقعی، شکل نوار دوباره ضبط می‌شود.", Formatting.YELLOW);
+                    return 1;
+                }))
                 .then(ClientCommandManager.literal("balance").executes(ctx -> {
                     sendFeedback(
                             ctx.getSource(),
@@ -257,9 +299,10 @@ public class GReviveMod implements ClientModInitializer {
                 .then(ClientCommandManager.literal("status").executes(ctx -> {
                     String modState = config.modEnabled ? "روشن" : "خاموش";
                     String ssState = config.autoSsEnabled ? "روشن" : "خاموش";
+                    String barState = (config.capturedBarJson != null && !config.capturedBarJson.isBlank()) ? "ضبط‌شده از سرور" : "پیش‌فرض";
                     sendFeedback(
                             ctx.getSource(),
-                            "ماد: " + modState + " | Auto-SS: " + ssState + " | بالانس: +" + sessionBalance + "$ | بلک‌لیست: " + config.blacklistedPlayers.size() + " نفر",
+                            "ماد: " + modState + " | Auto-SS: " + ssState + " | نوار: " + barState + " | بالانس: +" + sessionBalance + "$",
                             Formatting.GOLD
                     );
                     return 1;
@@ -343,5 +386,4 @@ public class GReviveMod implements ClientModInitializer {
                         .append(Text.literal(text).formatted(color))
         );
     }
-            }
-          
+}
