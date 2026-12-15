@@ -11,7 +11,8 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
@@ -20,6 +21,7 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -33,6 +35,10 @@ import java.util.regex.Pattern;
 public class GReviveMod implements ClientModInitializer {
     private static final Pattern REAL_REVIVE_PATTERN = Pattern.compile(
             "^\\[GRevive]\\s+You have revived\\s+(\\S+)\\s+and received\\s+(\\d+)\\$\\.?$"
+    );
+
+    private static final KeyBinding.Category KEY_CATEGORY = KeyBinding.Category.create(
+            Identifier.of("grevivehelper", "main")
     );
 
     private static GReviveConfig config;
@@ -67,7 +73,7 @@ public class GReviveMod implements ClientModInitializer {
                 "key.grevivehelper.revive",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_G,
-                "category.grevivehelper"
+                KEY_CATEGORY
         ));
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> registerCommands(dispatcher));
@@ -88,14 +94,16 @@ public class GReviveMod implements ClientModInitializer {
 
             while (reviveKey.wasPressed()) {
                 if (client.player != null && client.currentScreen == null && config.modEnabled && realReviveCooldownTicks == 0 && pendingFakeTriggerTicks == 0) {
-                    // Wait 8 ticks (~400ms) so if the user is reviving a real player on the server,
-                    // the server's progress bar cancels the fake revive automatically.
                     pendingFakeTriggerTicks = 8;
                 }
             }
         });
 
-        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> GReviveHudRenderer.render(drawContext));
+        HudElementRegistry.attachElementBefore(
+                VanillaHudElements.CHAT,
+                Identifier.of("grevivehelper", "revive_bar"),
+                (drawContext, tickCounter) -> GReviveHudRenderer.render(drawContext)
+        );
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) {
@@ -386,4 +394,4 @@ public class GReviveMod implements ClientModInitializer {
                         .append(Text.literal(text).formatted(color))
         );
     }
-                            }
+}
