@@ -1,10 +1,14 @@
 package com.amirab.grevive;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
+import net.minecraft.text.TextCodecs;
 import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 
@@ -89,7 +93,11 @@ public class GReviveHudRenderer {
         if ((System.currentTimeMillis() - latestServerTextTime) > 2500L) return false;
 
         try {
-            String json = Text.Serialization.toJsonString(latestServerText, client.world.getRegistryManager());
+            JsonElement element = TextCodecs.CODEC.encodeStart(
+                    client.world.getRegistryManager().getOps(JsonOps.INSTANCE),
+                    latestServerText
+            ).getOrThrow();
+            String json = element.toString();
             if (json != null && !json.isBlank()) {
                 config.capturedBarJson = json;
                 config.capturedBarSlot = latestServerSlot;
@@ -133,7 +141,11 @@ public class GReviveHudRenderer {
             return null;
         }
         try {
-            return Text.Serialization.fromJson(config.capturedBarJson, client.world.getRegistryManager());
+            JsonElement element = JsonParser.parseString(config.capturedBarJson);
+            return TextCodecs.CODEC.parse(
+                    client.world.getRegistryManager().getOps(JsonOps.INSTANCE),
+                    element
+            ).getOrThrow();
         } catch (Exception ignored) {
             return null;
         }
@@ -193,7 +205,9 @@ public class GReviveHudRenderer {
             if (pendingScreenshotFrames == 0) {
                 ScreenshotRecorder.saveScreenshot(
                         client.runDirectory,
+                        null,
                         client.getFramebuffer(),
+                        1,
                         ignored -> {}
                 );
                 if (fallbackBarTicks > 0) fallbackBarTicks = 3;
