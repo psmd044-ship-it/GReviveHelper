@@ -1,3 +1,4 @@
+
 name: Build Fabric Mod
 
 on:
@@ -21,7 +22,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.2.0'
 
       - name: Build Mod JAR
         run: gradle build --max-workers=1 --no-daemon
@@ -29,7 +30,7 @@ jobs:
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: GReviveHelper-1.21.1
+          name: GReviveHelper-1.21.11
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
