@@ -201,12 +201,12 @@ public class GReviveMod implements ClientModInitializer {
     private String pickRandomEligiblePlayer(MinecraftClient client) {
         if (client.getNetworkHandler() == null || client.player == null) return null;
 
-        String selfName = client.player.getGameProfile().getName();
+        String selfName = client.player.getGameProfile().name();
         List<String> candidates = new ArrayList<>();
 
         for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
             if (entry.getProfile() == null) continue;
-            String name = entry.getProfile().getName();
+            String name = entry.getProfile().name();
             if (name == null || name.isBlank()) continue;
 
             if (name.equalsIgnoreCase(selfName)) continue;
@@ -367,8 +367,8 @@ public class GReviveMod implements ClientModInitializer {
         if (client.getNetworkHandler() != null) {
             String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
             for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
-                if (entry.getProfile() != null && entry.getProfile().getName() != null) {
-                    String name = entry.getProfile().getName();
+                if (entry.getProfile() != null && entry.getProfile().name() != null) {
+                    String name = entry.getProfile().name();
                     if (name.toLowerCase(Locale.ROOT).startsWith(remaining)) {
                         builder.suggest(name);
                     }
@@ -394,4 +394,4 @@ public class GReviveMod implements ClientModInitializer {
                         .append(Text.literal(text).formatted(color))
         );
     }
-}
+                                            }
