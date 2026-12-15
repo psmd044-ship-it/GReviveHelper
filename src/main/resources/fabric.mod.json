@@ -3,7 +3,7 @@
   "id": "grevivehelper",
   "version": "${version}",
   "name": "GRevive Helper",
-  "description": "Medic Revive HUD, Smart Online Player Selector & Auto-SS for 1.21.1",
+  "description": "Medic Revive HUD, Smart Online Player Selector & Auto-SS for 1.21.11",
   "authors": ["AmirAb"],
   "license": "MIT",
   "environment": "client",
@@ -16,8 +16,8 @@
     "grevivehelper.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.1",
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
   }
